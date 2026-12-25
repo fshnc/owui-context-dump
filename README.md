@@ -1,3 +1,5 @@
+<img src="./banner.svg" alt="owui-context-dump banner" width="100%" />
+
 **Compact long Open WebUI chats in place, without rewriting your stored history.** Click the sparkle icon under an assistant message to save a checkpoint; the next request sends that checkpoint and newer turns instead of the entire conversation.
 
 ## Real-world benchmark

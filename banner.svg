@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 160" width="100%" height="160">
+  <rect x="0.5" y="0.5" width="799" height="159" rx="8" fill="#000000" stroke="#27272a" />
+  <style>
+    text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .bar-before {
+      fill: #3f3f46;
+      animation: drain 6s ease-in-out infinite;
+    }
+    .bar-after {
+      fill: #ffffff;
+      opacity: 0.25;
+      transform-origin: 480px 80px;
+      animation: snap 6s ease-in-out infinite;
+    }
+    .bar-after.muted {
+      fill: #a1a1aa;
+    }
+    .pulse-line {
+      stroke: #4ade80;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      animation: scan 6s ease-in-out infinite;
+    }
+    .sparkle {
+      transform-origin: 390px 76px;
+      animation: pop 6s ease-in-out infinite;
+    }
+    .metric-hi {
+      fill: #4ade80;
+      animation: glow 6s ease-in-out infinite;
+    }
+
+    @keyframes drain {
+      0%, 15%   { opacity: 0.9; transform: translateX(0); }
+      40%, 75%  { opacity: 0.18; transform: translateX(6px); }
+      92%, 100% { opacity: 0.9; transform: translateX(0); }
+    }
+    @keyframes pop {
+      0%, 22%   { transform: scale(1); opacity: 0.7; }
+      35%       { transform: scale(1.35); opacity: 1; }
+      50%, 100% { transform: scale(1); opacity: 0.7; }
+    }
+    @keyframes scan {
+      0%, 18%   { transform: translateX(0px); opacity: 0; }
+      30%       { opacity: 0.9; }
+      50%       { transform: translateX(90px); opacity: 0; }
+      100%      { transform: translateX(90px); opacity: 0; }
+    }
+    @keyframes snap {
+      0%, 28%   { opacity: 0.2; transform: translateX(-10px); }
+      48%, 85%  { opacity: 1; transform: translateX(0px); }
+      100%      { opacity: 0.2; transform: translateX(-10px); }
+    }
+    @keyframes glow {
+      0%, 35%   { opacity: 0.55; }
+      50%, 82%  { opacity: 1; }
+      100%      { opacity: 0.55; }
+    }
+  </style>
+
+  
+  <text x="28" y="30" font-size="14" font-weight="600" fill="#ffffff" letter-spacing="0.03em">owui-context-dump</text>
+  <text x="772" y="30" font-size="11" fill="#71717a" text-anchor="end">v0.2.1 · MIT · 23/23 passing</text>
+  <line x1="28" y1="42" x2="772" y2="42" stroke="#18181b" stroke-width="1" />
+
+  
+  <text x="28" y="60" font-size="9" fill="#52525b" letter-spacing="0.08em">352 MSGS · ~2.95M CHARS</text>
+  <g>
+    <rect class="bar-before" x="28" y="68" width="240" height="4" rx="2" />
+    <rect class="bar-before" x="28" y="75" width="190" height="4" rx="2" style="animation-delay:0.04s" />
+    <rect class="bar-before" x="28" y="82" width="285" height="4" rx="2" style="animation-delay:0.08s" />
+    <rect class="bar-before" x="28" y="89" width="215" height="4" rx="2" style="animation-delay:0.12s" />
+    <rect class="bar-before" x="28" y="96" width="265" height="4" rx="2" style="animation-delay:0.16s" />
+    <rect class="bar-before" x="28" y="103" width="160" height="4" rx="2" style="animation-delay:0.20s" />
+    <rect class="bar-before" x="28" y="110" width="250" height="4" rx="2" style="animation-delay:0.24s" />
+  </g>
+
+  
+  <line x1="350" y1="78" x2="372" y2="78" class="pulse-line" />
+  <g class="sparkle">
+    <path d="M390 64 L393 73 L402 76 L393 79 L390 88 L387 79 L378 76 L387 73 Z" fill="#ffffff" />
+  </g>
+  <text x="390" y="106" font-size="9" fill="#71717a" text-anchor="middle" letter-spacing="0.06em">CHECKPOINT</text>
+
+  
+  <text x="480" y="60" font-size="9" fill="#71717a" letter-spacing="0.08em">5 MSGS · 9.3K CHARS</text>
+  <g>
+    <rect class="bar-after" x="480" y="72" width="210" height="8" rx="3" />
+    <rect class="bar-after muted" x="480" y="85" width="150" height="6" rx="2" style="animation-delay:0.08s" />
+    <rect class="bar-after muted" x="480" y="95" width="180" height="6" rx="2" style="animation-delay:0.16s" />
+  </g>
+
+  
+  <line x1="28" y1="126" x2="772" y2="126" stroke="#18181b" stroke-width="1" />
+  <text x="28" y="145" font-size="11" fill="#a1a1aa">Messages <tspan fill="#ffffff">352 → 5</tspan></text>
+  <text x="255" y="145" font-size="11" fill="#a1a1aa">Chars <tspan fill="#ffffff">2.95M → 9.3k</tspan> <tspan class="metric-hi">(-99.7%)</tspan></text>
+  <text x="772" y="145" font-size="11" fill="#a1a1aa" text-anchor="end">Throughput <tspan fill="#ffffff">30.1 → 148.9 t/s</tspan> <tspan class="metric-hi">(~5x)</tspan></text>
+</svg>

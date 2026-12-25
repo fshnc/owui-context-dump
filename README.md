@@ -1,4 +1,4 @@
-**Compact long Open WebUI chats in place, without rewriting your stored history.** Click an assistant message to save a checkpoint; the next request sends that checkpoint and newer turns instead of the entire conversation.
+**Compact long Open WebUI chats in place, without rewriting your stored history.** Click the sparkle icon under an assistant message to save a checkpoint; the next request sends that checkpoint and newer turns instead of the entire conversation.
 
 ## Real-world benchmark
 
@@ -29,7 +29,7 @@ Sliced payload → checkpoint + system messages + newer turns
 1. Open **Settings → Functions → Import** and import `owui_context_dump_action.json`.
 2. Import `owui_context_dump_filter.json` the same way.
 3. **On each function's `⋯` menu, enable Global**, or attach the Filter to your chosen model(s).
-4. Work normally, then open an assistant message's `⋯` menu and run the Action. Continue chatting.
+4. Work normally, then click the **sparkle icon** (`✨`) beneath an assistant message to run Context Dump[cite: 8]. Keep the tab open until the confirmation toast appears, then continue chatting.
 
 The **Action adds a checkpoint** to the selected assistant message. The **Filter never edits stored history**; it only changes subsequent model requests.
 

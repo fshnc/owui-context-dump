@@ -1,11 +1,16 @@
-# OWUI Context Dump
+**Compact long Open WebUI chats in place, without rewriting your stored history.** Click an assistant message to save a checkpoint; the next request sends that checkpoint and newer turns instead of the entire conversation.
 
-**Compact long Open WebUI chats in place, without rewriting your stored history.** Click an assistant message to save a checkpoint; the next request sends that checkpoint and newer turns instead of the entire conversation. A real development session dropped from **138K → 12K tokens** (user-reported; savings vary).
+## Real-world benchmark
 
-![Before and after context dump](assets/demo.png)
+Live Open WebUI v0.14.3 + DeepSeek session (one permanent chat per project):
 
-*Add your before/after screenshot at `assets/demo.png` before publishing.*
+| Metric | Before | After |
+|---|---|---|
+| Messages sent | 352 | 5 |
+| Chars | ~2,948,624 | 9,349 (**99.7% reduction**) |
+| Throughput | 30.1 t/s | 148.9 t/s (**~5x faster**) |
 
+Full UI chat history stays untouched—only the model request is compacted.
 ## Why
 
 Long chats accumulate irrelevant history ("context rot") and repeatedly pay uncached prefill costs. Context Dump gives you a manual, visible checkpoint instead of silently deleting messages.
@@ -73,4 +78,4 @@ Latest local run: **23/23 passed**.
 
 ## License
 
-MIT. Replace `[YOUR_NAME_OR_HANDLE]` in `LICENSE` and both plugin headers before publishing.
+MIT © 2026 [fshnc](LICENSE).

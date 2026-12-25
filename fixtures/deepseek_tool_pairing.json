@@ -1,0 +1,47 @@
+{
+  "model": "deepseek-example",
+  "messages": [
+    {
+      "id": "old-user",
+      "role": "user",
+      "content": "old request"
+    },
+    {
+      "id": "checkpoint-assistant",
+      "role": "assistant",
+      "content": "<!-- OWUI_DUMP_START -->\n[OWUI_HANDOFF]\nproject=example\nroot=C:\\path\\to\\project\n[/OWUI_HANDOFF]\n\nExample checkpoint.\n<!-- OWUI_DUMP_END -->"
+    },
+    {
+      "id": "orphan-tool",
+      "role": "tool",
+      "tool_call_id": "call-orphan",
+      "content": null
+    },
+    {
+      "id": "tool-assistant",
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call-example-001",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty-tool",
+      "role": "tool",
+      "tool_call_id": "call-example-001",
+      "content": ""
+    },
+    {
+      "id": "next-user",
+      "role": "user",
+      "content": "continue"
+    }
+  ]
+}

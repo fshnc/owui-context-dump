@@ -1,0 +1,76 @@
+# OWUI Context Dump
+
+**Compact long Open WebUI chats in place, without rewriting your stored history.** Click an assistant message to save a checkpoint; the next request sends that checkpoint and newer turns instead of the entire conversation. A real development session dropped from **138K → 12K tokens** (user-reported; savings vary).
+
+![Before and after context dump](assets/demo.png)
+
+*Add your before/after screenshot at `assets/demo.png` before publishing.*
+
+## Why
+
+Long chats accumulate irrelevant history ("context rot") and repeatedly pay uncached prefill costs. Context Dump gives you a manual, visible checkpoint instead of silently deleting messages.
+
+## How it works
+
+```text
+Action → checkpoint appended to the clicked assistant message
+Checkpoint → validated summary + durable project state
+Filter inlet → replaces older request history on later turns
+Sliced payload → checkpoint + system messages + newer turns
+```
+
+## 2-minute install
+
+1. Open **Settings → Functions → Import** and import `owui_context_dump_action.json`.
+2. Import `owui_context_dump_filter.json` the same way.
+3. **On each function's `⋯` menu, enable Global**, or attach the Filter to your chosen model(s).
+4. Work normally, then open an assistant message's `⋯` menu and run the Action. Continue chatting.
+
+The **Action adds a checkpoint** to the selected assistant message. The **Filter never edits stored history**; it only changes subsequent model requests.
+
+Requires Open WebUI with Function Actions and Filters. Tested with v0.14.3.
+
+## Optional preset
+
+For a project-notes and graph-oriented workflow, paste this into the Action's `continuation_instructions` Valve:
+
+```text
+Continuation instructions:
+1. Read <root>\AGENTS.md, then <root>\SESSION_STATE.md, then only the routed CONTEXT.md.
+2. Follow existing graphify/ICM routing; do not create or rewrite those artifacts unnecessarily.
+3. Reconcile proposed changes with Desktop Commander if available, then read files back.
+4. Re-check current files/tests and continue from the next queue item, or ask if null.
+```
+
+The shipped default is generic and contains no project-specific filenames or tools.
+
+## Safety & honest limitations
+
+- Summaries use strict JSON and verbatim quote validation; secret redaction reduces accidental credential forwarding. It is not a complete secrets scanner.
+- **LLM checkpoints are lossy compression.** Review important decisions, file paths and unfinished work; quote grounding cannot guarantee perfect retention.
+- Tested with Open WebUI v0.14.3 and DeepSeek. Other providers are welcome; compatibility is not guaranteed.
+- Persistence is client-side: keep the tab open until the success notification fires.
+- Checkpoint markers only count on standalone, non-fenced lines in plain assistant messages. Empty tool replies are preserved and tool calls are paired before returning a request.
+
+## Development
+
+Python 3.12+; runtime dependencies are Pydantic and lazy Open WebUI imports. No external services.
+
+```sh
+python -m pip install pydantic
+python export_functions.py
+python export_functions.py --check
+python test_owui_context_dump.py
+```
+
+Latest local run: **23/23 passed**.
+
+## Future ideas
+
+- Dry-run preview of message/character savings.
+- Optional context-pressure nudge.
+- Portable cross-chat checkpoint export.
+
+## License
+
+MIT. Replace `[YOUR_NAME_OR_HANDLE]` in `LICENSE` and both plugin headers before publishing.

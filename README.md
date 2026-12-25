@@ -53,8 +53,8 @@ The shipped default is generic and contains no project-specific filenames or too
 
 For long-running coding projects, Context Dump works best alongside:
 
-- **[icm-architect](https://github.com/<owner>/icm-architect)** — keeps project context and routing structured across sessions.
-- **[graphify](https://github.com/<owner>/graphify)** — provides fast codebase/context graph lookup so checkpoints stay lightweight.
+- **[icm-architect](https://github.com/RinDig/icm-architect)** — keeps project context and routing structured across sessions.
+- **[graphify](https://github.com/Graphify-Labs/graphify)** — provides fast codebase/context graph lookup so checkpoints stay lightweight.
 
 ## Safety & honest limitations
 

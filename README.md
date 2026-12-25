@@ -49,6 +49,13 @@ Continuation instructions:
 
 The shipped default is generic and contains no project-specific filenames or tools.
 
+## Recommended pairing
+
+For long-running coding projects, Context Dump works best alongside:
+
+- **[icm-architect](https://github.com/<owner>/icm-architect)** — keeps project context and routing structured across sessions.
+- **[graphify](https://github.com/<owner>/graphify)** — provides fast codebase/context graph lookup so checkpoints stay lightweight.
+
 ## Safety & honest limitations
 
 - Summaries use strict JSON and verbatim quote validation; secret redaction reduces accidental credential forwarding. It is not a complete secrets scanner.

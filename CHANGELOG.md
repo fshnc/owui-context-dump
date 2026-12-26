@@ -4,6 +4,7 @@
 
 - Partial validation recovery: after the repair retry, drop only the individual items that fail quote/source_id validation (and clear an invalid `next_queue_item`) instead of aborting the whole summary. A `Dropped N unverified item(s) after quote validation.` warning is rendered in the checkpoint. Abort only on unparseable JSON or zero surviving items.
 - Compact omitted-message count: the `Warnings:` block now shows `Omitted N older message(s) for length.` instead of a comma-separated list of message UUIDs.
+- Summary model now follows the active chat model: clicking the action on an older reply no longer routes to that reply's historical model. Priority is `summary_model` Valve, then the chat's current model selection, then `body["model"]`.
 
 ## 0.2.0 - 2026
 

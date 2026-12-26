@@ -32,7 +32,7 @@ FLT = load_module("owui_context_dump_filter", FILTER_PATH)  # same
 # Fake Open WebUI layer
 # --------------------------------------------------------------------------
 
-FAKE = {"chat": None, "user": object()}
+FAKE = {"chat": None, "user": object(), "chat_record": None}
 
 
 def install_fake_open_webui():
@@ -55,17 +55,27 @@ def install_fake_open_webui():
         async def get_user_by_id(uid):
             return FAKE["user"]
 
+    chats = make_mod("open_webui.models.chats")
+
+    class Chats:
+        @staticmethod
+        async def get_chat_by_id_and_user_id(cid, uid):
+            return FAKE["chat_record"]
+
     chat.generate_chat_completion = generate_chat_completion
     users.Users = Users
+    chats.Chats = Chats
     root.utils = utils
     utils.chat = chat
     root.models = models
     models.users = users
+    models.chats = chats
     sys.modules["open_webui"] = root
     sys.modules["open_webui.utils"] = utils
     sys.modules["open_webui.utils.chat"] = chat
     sys.modules["open_webui.models"] = models
     sys.modules["open_webui.models.users"] = users
+    sys.modules["open_webui.models.chats"] = chats
 
 
 install_fake_open_webui()
@@ -1159,6 +1169,57 @@ def test_partial_summary_aborts_when_nothing_survives():
     res, events = run_action(make_body())
     assert res is None
     assert any(n["data"]["type"] == "error" for n in notifications(events))
+
+
+def test_active_chat_model_wins_over_clicked_message_model():
+    """Click action on an old Kimi reply while DeepSeek is selected -> DeepSeek."""
+    body = make_body()
+    body["model"] = "kimi-k2"  # what Open WebUI sends: the clicked message's model
+    FAKE["chat_record"] = types.SimpleNamespace(
+        chat={"models": ["deepseek-v3"], "history": {"messages": {}}}
+    )
+    seen = {}
+
+    def responder(req, payload, user):
+        seen["model"] = payload["model"]
+        return completion(VALID_SUMMARY)
+
+    FAKE["chat"] = responder
+    try:
+        res, _ = run_action(body)
+    finally:
+        FAKE["chat_record"] = None
+    assert res is not None
+    assert seen["model"] == "deepseek-v3", seen
+
+
+def test_summary_model_valve_beats_active_model():
+    body = make_body()
+    body["model"] = "kimi-k2"
+    FAKE["chat_record"] = types.SimpleNamespace(
+        chat={"models": ["deepseek-v3"], "history": {"messages": {}}}
+    )
+    seen = {}
+    FAKE["chat"] = lambda req, payload, user: (
+        seen.setdefault("model", payload["model"]),
+        completion(VALID_SUMMARY),
+    )[1]
+    action = MOD.Action()
+    action.valves.summary_model = "pinned-model"
+    events: list = []
+    try:
+        res = asyncio.run(
+            action.action(
+                body,
+                __user__={"id": "u1"},
+                __event_emitter__=make_emitter(events),
+                __request__=object(),
+            )
+        )
+    finally:
+        FAKE["chat_record"] = None
+    assert res is not None
+    assert seen["model"] == "pinned-model", seen
 
 
 def test_unparseable_json_still_aborts():

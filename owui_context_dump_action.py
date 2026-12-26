@@ -883,6 +883,33 @@ class Action:
             )
         return _get_content_from_completion(response)
 
+    async def _resolve_active_model(self, chat_id: str, __user__: Any) -> str:
+        """Currently selected chat model(s), read from the stored chat.
+
+        Open WebUI sends the *clicked message's* model in body["model"], so a
+        click on an older Kimi message while DeepSeek is selected reports Kimi.
+        The chat record's `chat.models` holds the active selection. Best-effort:
+        any failure returns "" and the caller falls back."""
+        if not chat_id or not isinstance(__user__, dict) or not __user__.get("id"):
+            return ""
+        try:
+            from open_webui.models.chats import Chats
+
+            chat = await Chats.get_chat_by_id_and_user_id(chat_id, __user__["id"])
+            if chat is None:
+                return ""
+            payload = chat.chat if isinstance(chat.chat, dict) else {}
+            models = payload.get("models")
+            if isinstance(models, str):
+                return models.strip()
+            if isinstance(models, list):
+                for candidate in models:
+                    if isinstance(candidate, str) and candidate.strip():
+                        return candidate.strip()
+        except Exception:
+            return ""
+        return ""
+
     # ---- main entry point ----
 
     async def action(
@@ -952,7 +979,12 @@ class Action:
             )
         sanitized = {rec["id"]: normalize_ws(rec["text"]) for rec in transcript["records"]}
 
-        model = (self.valves.summary_model or body.get("model") or "").strip()
+        model = (
+            self.valves.summary_model
+            or await self._resolve_active_model(chat_id, __user__)
+            or body.get("model")
+            or ""
+        ).strip()
         if not model:
             raise HandoffError("No model resolved (summary_model blank and body['model'] missing).")
 

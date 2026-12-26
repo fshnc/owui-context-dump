@@ -77,7 +77,7 @@ python export_functions.py --check
 python test_owui_context_dump.py
 ```
 
-Latest local run: **23/23 passed**.
+Latest local run: **25/25 passed**.
 
 ## Future ideas
 

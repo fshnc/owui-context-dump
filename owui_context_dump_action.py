@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 
 DUMP_START = "<!-- OWUI_DUMP_START -->"
 DUMP_END = "<!-- OWUI_DUMP_END -->"
+CHECKPOINT_MARKER = "<!-- owui-context-dump:checkpoint:v1 -->"
 MARKER_OPEN = "[OWUI_HANDOFF]"
 MARKER_CLOSE = "[/OWUI_HANDOFF]"
 
@@ -75,7 +76,11 @@ def strip_dump_blocks(text: str) -> str:
     """Remove every checkpoint wrapper block (idempotency / recursion guard)."""
     if not text:
         return ""
-    return _DUMP_BLOCK_RE.sub("", text).rstrip()
+    out = _DUMP_BLOCK_RE.sub("", text)
+    out = "\n".join(
+        line for line in out.splitlines() if line.strip() != CHECKPOINT_MARKER
+    )
+    return out.rstrip()
 
 
 def strict_marker_blocks(text: str) -> list[str]:
@@ -755,6 +760,7 @@ def build_checkpoint_block(
     if warnings:
         warn_lines = "\n".join(f"> **Warning:** {w}" for w in warnings) + "\n\n"
     return (
+        f"{CHECKPOINT_MARKER}\n"
         f"{DUMP_START}\n"
         "## Context checkpoint (draft)\n\n"
         f"- project: `{project}`\n"

@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 
 DUMP_START = "<!-- OWUI_DUMP_START -->"
 DUMP_END = "<!-- OWUI_DUMP_END -->"
+CHECKPOINT_MARKER = "<!-- owui-context-dump:checkpoint:v1 -->"
 
 _DUMP_BLOCK_RE = re.compile(
     re.escape(DUMP_START) + r".*?" + re.escape(DUMP_END), re.DOTALL
@@ -75,6 +76,20 @@ def _is_fence_line(stripped: str) -> bool:
     return stripped.startswith("```") or stripped.startswith("~~~")
 
 
+def _has_v1_marker_standalone(text: str) -> bool:
+    """True when CHECKPOINT_MARKER appears as an exact standalone line,
+    outside any code fence. Prose mentions never count."""
+    in_fence = False
+    for line in (text or "").splitlines():
+        stripped = line.strip()
+        if _is_fence_line(stripped):
+            in_fence = not in_fence
+            continue
+        if not in_fence and stripped == CHECKPOINT_MARKER:
+            return True
+    return False
+
+
 def strict_marker_blocks(text: str) -> list:
     """Inner payloads of DUMP_START..DUMP_END blocks that satisfy the strict
     checkpoint contract:
@@ -112,16 +127,26 @@ def strict_marker_blocks(text: str) -> list:
     return blocks
 
 
+_legacy_fallback = False  # set from Filter.inlet per request
+
+
 def _is_checkpoint_message(message: Any) -> bool:
     """Only a plain assistant message (no tool_calls/function_call) can carry a
-    checkpoint. user / system / tool messages never trigger compaction."""
+    checkpoint. user / system / tool messages never trigger compaction.
+
+    The v1 marker must appear as an exact standalone line outside any code
+    fence. The legacy DUMP_START..DUMP_END block still matches for old chats,
+    gated by the legacy_marker_fallback Valve (default off)."""
     if not isinstance(message, dict):
         return False
     if message.get("role") != "assistant":
         return False
     if _has_tool_fields(message):
         return False
-    return bool(strict_marker_blocks(content_to_text(message.get("content"))))
+    text = content_to_text(message.get("content"))
+    if _has_v1_marker_standalone(text):
+        return True
+    return _legacy_fallback and bool(strict_marker_blocks(text))
 
 
 def has_dump_markers(message: dict) -> bool:
@@ -132,13 +157,16 @@ def extract_dump_payload(message: dict) -> Optional[str]:
     """Return the clean checkpoint payload from a message, or None if absent.
 
     Handles a message with prose before the wrapper, multimodal content, and an
-    inner fenced payload block.
+    inner fenced payload block. v1 checkpoints carry the payload as plain lines
+    after the standalone marker with no DUMP wrapper; for those, everything
+    after the marker line is the payload.
     """
     if not _is_checkpoint_message(message):
         return None
-    blocks = strict_marker_blocks(content_to_text(message.get("content")))
+    text = content_to_text(message.get("content"))
+    blocks = strict_marker_blocks(text)
     if not blocks:
-        return None
+        return _v1_payload_after_marker(text) or None
     inner = blocks[-1].strip()
     m = _FENCE_RE.match(inner)
     if m:
@@ -147,6 +175,16 @@ def extract_dump_payload(message: dict) -> Optional[str]:
     if fm:
         return fm.group(1).strip()
     return inner or None
+
+
+def _v1_payload_after_marker(text: str) -> Optional[str]:
+    """Payload of a v1 checkpoint: everything after the standalone marker line."""
+    lines = (text or "").splitlines()
+    for i, line in enumerate(lines):
+        if line.strip() == CHECKPOINT_MARKER:
+            rest = "\n".join(lines[i + 1:]).strip()
+            return rest or None
+    return None
 
 
 def _serialized_length(value: Any) -> int:
@@ -422,6 +460,10 @@ class Filter:
             default=DEFAULT_ACK,
             description="Assistant ack inserted when the first post-checkpoint message is a user turn.",
         )
+        legacy_marker_fallback: bool = Field(
+            default=False,
+            description="Also accept the pre-v1 OWUI_DUMP_START/END block markers for old chats.",
+        )
 
     def __init__(self) -> None:
         self.valves = self.Valves()
@@ -441,11 +483,15 @@ class Filter:
             if not isinstance(messages, list) or not messages:
                 return body
 
-            index = find_latest_checkpoint_index(messages)
-            if index is None:
-                return body  # pure no-op, no status event
-
-            payload = extract_dump_payload(messages[index])
+            global _legacy_fallback
+            _legacy_fallback = bool(getattr(self.valves, "legacy_marker_fallback", False))
+            try:
+                index = find_latest_checkpoint_index(messages)
+                if index is None:
+                    return body  # pure no-op, no status event
+                payload = extract_dump_payload(messages[index])
+            finally:
+                _legacy_fallback = False
             if not payload:
                 return body
 

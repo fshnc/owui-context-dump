@@ -186,12 +186,24 @@ def checkpoint_message(mid: str, payload: str = "PAYLOAD", role: str = "assistan
     return {
         "id": mid,
         "role": role,
-        "content": f"Some answer text.\n\n{MOD.DUMP_START}\n{inner}\n{MOD.DUMP_END}",
+        "content": f"Some answer text.\n\n{MOD.CHECKPOINT_MARKER}\n{MOD.DUMP_START}\n{inner}\n{MOD.DUMP_END}",
     }
 
 
 def raw_checkpoint_block(payload: str = "PAYLOAD") -> str:
     """A genuine strict checkpoint body (markers standalone, handoff lines inside)."""
+    inner = (
+        "[OWUI_HANDOFF]\n"
+        "project=demo-proj\n"
+        "root=C:\\work\\demo\n"
+        "[/OWUI_HANDOFF]\n"
+        "\n" + payload
+    )
+    return f"{MOD.CHECKPOINT_MARKER}\n{MOD.DUMP_START}\n{inner}\n{MOD.DUMP_END}"
+
+
+def legacy_raw_checkpoint_block(payload: str = "PAYLOAD") -> str:
+    """Pre-v1 checkpoint body: DUMP markers only, no CHECKPOINT_MARKER line."""
     inner = (
         "[OWUI_HANDOFF]\n"
         "project=demo-proj\n"
@@ -557,7 +569,7 @@ def test_multimodal_content_and_non_destructive():
         ],
     }
     snapshot = copy.deepcopy(body)
-    out = run_filter(body)
+    out = run_filter(body, valves={"legacy_marker_fallback": True})
     assert body == snapshot, "caller body must not be mutated"
     assert out is not body
     assert "MULTIMODAL PAYLOAD" in out["messages"][0]["content"]
@@ -1139,7 +1151,7 @@ def test_deepseek_empty_tool_orphan_regression_fixture():
     assert fixture_path.is_file(), "anonymized DeepSeek regression fixture is missing"
     body = json.loads(fixture_path.read_text(encoding="utf-8"))
     snapshot = copy.deepcopy(body)
-    out = run_filter(body)
+    out = run_filter(body, valves={"legacy_marker_fallback": True})
     assert body == snapshot
     messages = out["messages"]
     assert [m["role"] for m in messages] == ["user", "assistant", "tool", "user"]
@@ -1258,6 +1270,74 @@ def test_summary_model_valve_beats_active_model():
         FAKE["chat_record"] = None
     assert res is not None
     assert seen["model"] == "pinned-model", seen
+
+
+def test_v1_marker_checkpoint_rules():
+    """v1 marker: exact standalone line only, assistant only, outside fences."""
+    mk = MOD.CHECKPOINT_MARKER
+
+    def body_with(content, role="assistant"):
+        return {
+            "model": "test-model",
+            "messages": [
+                {"id": "m1", "role": "user", "content": "old"},
+                {"id": "m2", "role": role, "content": content},
+                {"id": "m3", "role": "user", "content": "next"},
+            ],
+        }
+
+    payload = (
+        "schema=1\n[OWUI_HANDOFF]\nproject=demo-proj\nroot=C:\\work\\demo\n"
+        "[/OWUI_HANDOFF]\n\ndecisions: []\n"
+    )
+
+    # (1) exact standalone marker in an assistant message -> triggers
+    good = body_with(f"answer\n\n{mk}\n\n{payload}")
+    ev: list = []
+    out = run_filter(good, events=ev)
+    assert out is not good, "standalone v1 marker must trigger compaction"
+    assert [e for e in ev if e.get("type") == "status"], "status emitted"
+
+    # (2) marker mentioned inline in prose -> no trigger
+    prose = body_with(f"Here is the marker: {mk} inline in a sentence.")
+    ev2: list = []
+    assert run_filter(prose, events=ev2) == prose
+    assert ev2 == []
+
+    # (2b) marker indented inside prose/code-ish text -> no trigger
+    prose2 = body_with(f"    {mk}")
+    assert run_filter(prose2) == prose2
+
+    # (3) marker inside a fenced code block -> no trigger
+    fenced = body_with(f"Example:\n```\n{mk}\n```\nHow it works.")
+    ev3: list = []
+    assert run_filter(fenced, events=ev3) == fenced
+    assert ev3 == []
+    tilde = body_with(f"Example:\n~~~\n{mk}\n~~~\nHow it works.")
+    assert run_filter(tilde) == tilde
+
+    # (4) marker in a user message -> no trigger
+    user = body_with(f"answer\n\n{mk}\n\n{payload}", role="user")
+    ev4: list = []
+    assert run_filter(user, events=ev4) == user
+    assert ev4 == []
+
+    # (5) legacy block markers: ignored by default, matched with fallback valve
+    legacy = body_with(f"answer\n\n{legacy_raw_checkpoint_block('LEGACY PAYLOAD')}")
+    ev5: list = []
+    assert run_filter(legacy, events=ev5) == legacy
+    assert ev5 == []
+    out6 = run_filter(legacy, valves={"legacy_marker_fallback": True}, events=ev5)
+    assert out6 is not legacy, "legacy fallback valve must re-enable old markers"
+    assert any(e.get("type") == "status" for e in ev5)
+
+    # (6) action emits the v1 marker standalone; strip removes it idempotently
+    block = MOD.build_checkpoint_block("demo-proj", "C:\\work\\demo", "chat-1", "m9", "delta", [])
+    assert block.splitlines()[0] == mk, "v1 marker must be the first standalone line"
+    once = MOD.strip_dump_blocks(f"keep\n\n{block}")
+    assert "owui-context-dump:checkpoint" not in once and once.startswith("keep")
+    twice = MOD.strip_dump_blocks(once)
+    assert twice == once, "strip must be idempotent"
 
 
 def test_unparseable_json_still_aborts():

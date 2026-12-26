@@ -270,8 +270,9 @@ def test_filter_single_dump_compaction():
     notes = [e for e in events if e.get("type") == "status"]
     assert len(notes) == 1, notes
     desc = notes[0]["data"]["description"]
-    assert desc.startswith("Context dumped: 7->"), desc
-    assert "msgs" in desc and "chars" in desc and notes[0]["data"]["done"] is True
+    # two turns already follow the checkpoint here -> reuse wording
+    assert desc.startswith("✓ Saved "), desc
+    assert "msgs" in desc and "skipped" in desc and notes[0]["data"]["done"] is True
 
     # status can be muted
     events2: list = []
@@ -311,6 +312,43 @@ def test_filter_single_dump_compaction():
 # --------------------------------------------------------------------------
 # 3. Multi-dump compaction
 # --------------------------------------------------------------------------
+
+
+def test_filter_status_wording_first_vs_subsequent_turn():
+    """First turn after a checkpoint says 'Context dumped'; later turns say saved."""
+    base = [
+        {"id": "m1", "role": "user", "content": "ancient user message"},
+        checkpoint_message("m2", "PAYLOAD"),
+    ]
+
+    # First turn: only the new user turn after the checkpoint -> dump wording
+    first = {"model": "test-model", "messages": list(base) + [
+        {"id": "m3", "role": "user", "content": "next task"},
+    ]}
+    ev1: list = []
+    run_filter(first, events=ev1)
+    d1 = [e for e in ev1 if e.get("type") == "status"][0]["data"]["description"]
+    assert d1.startswith("Context dumped: 3->3 msgs (~"), d1
+    assert d1.endswith("chars)"), d1
+
+    # Subsequent turn reusing the same checkpoint -> saved wording
+    later = {"model": "test-model", "messages": list(base) + [
+        {"id": "m3", "role": "user", "content": "next task"},
+        {"id": "m4", "role": "assistant", "content": "did it"},
+        {"id": "m5", "role": "user", "content": "and now this"},
+    ]}
+    ev2: list = []
+    run_filter(later, events=ev2)
+    d2 = [e for e in ev2 if e.get("type") == "status"][0]["data"]["description"]
+    assert d2.startswith("✓ Saved "), d2
+    assert d2.endswith(" chars skipped)"), d2
+    assert "Context dumped" not in d2
+
+    # char formatter: k / M
+    assert FLT.format_skipped_chars(0) == "0"
+    assert FLT.format_skipped_chars(999) == "999"
+    assert FLT.format_skipped_chars(690_400) == "690k"
+    assert FLT.format_skipped_chars(1_200_000) == "1.2M"
 
 
 def test_filter_multi_dump_uses_latest():

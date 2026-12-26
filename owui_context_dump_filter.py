@@ -318,6 +318,45 @@ def sanitize_tool_pairing(messages: list) -> list:
     return out
 
 
+def format_skipped_chars(chars: int) -> str:
+    """Short human form for skipped characters: 690k, 1.2M."""
+    if chars < 0:
+        chars = 0
+    if chars >= 1_000_000:
+        return f"{chars / 1_000_000:.1f}M"
+    if chars >= 1_000:
+        return f"{round(chars / 1_000)}k"
+    return str(chars)
+
+
+def format_compaction_status(
+    messages: list,
+    checkpoint_index: int,
+    orig_count: int,
+    new_count: int,
+    orig_chars: int,
+    new_chars: int,
+) -> str:
+    """First turn after a checkpoint shows the dump; later turns show what was skipped.
+
+    A turn is "first" when nothing but the current turn follows the checkpoint
+    (a request body carries at most the user turn being sent). Once earlier
+    turns pile up after the checkpoint, the same checkpoint is merely being
+    reused on every later message, so say so instead.
+    """
+    trailing = [
+        m for m in messages[checkpoint_index + 1:] if not _is_empty_message(m)
+    ]
+    if len(trailing) <= 1:
+        return (
+            f"Context dumped: {orig_count}->{new_count} msgs "
+            f"(~{orig_chars:,}->{new_chars:,} chars)"
+        )
+    dropped = max(orig_count - new_count, 0)
+    saved_k = format_skipped_chars(orig_chars - new_chars)
+    return f"✓ Saved {dropped} msgs (~{saved_k} chars skipped)"
+
+
 def build_compacted(
     messages: list,
     checkpoint_index: int,
@@ -430,9 +469,13 @@ class Filter:
                         {
                             "type": "status",
                             "data": {
-                                "description": (
-                                    f"Context dumped: {orig_count}->{new_count} msgs "
-                                    f"(~{orig_chars:,}->{new_chars:,} chars)"
+                                "description": format_compaction_status(
+                                    messages,
+                                    index,
+                                    orig_count,
+                                    new_count,
+                                    orig_chars,
+                                    new_chars,
                                 ),
                                 "done": True,
                             },

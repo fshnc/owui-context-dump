@@ -9,7 +9,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 FUNCTIONS = (
     ("owui_context_dump_action", "action"),
     ("owui_context_dump_filter", "filter"),

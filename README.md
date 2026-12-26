@@ -35,6 +35,8 @@ Sliced payload → checkpoint + system messages + newer turns
 
 The **Action adds a checkpoint** to the selected assistant message. The **Filter never edits stored history**; it only changes subsequent model requests.
 
+The Filter prints a status line. The first turn after a checkpoint reads `Context dumped: 352->5 msgs (~2,948,624->9,349 chars)`; later turns that reuse the same checkpoint read `✓ Saved 347 msgs (~2.9M chars skipped)` so a reused checkpoint does not look like a fresh dump on every message. Summaries use the `summary_model` Valve if set, otherwise the chat's currently selected model (not the clicked message's historical model).
+
 Requires Open WebUI with Function Actions and Filters. Tested with v0.14.3.
 
 ## Optional preset
@@ -77,7 +79,7 @@ python export_functions.py --check
 python test_owui_context_dump.py
 ```
 
-Latest local run: **25/25 passed**.
+Latest local run: **26/26 passed**.
 
 ## Future ideas
 

@@ -1,7 +1,7 @@
 """
 title: OWUI Context Dump (Action)
 author: fshnc
-version: 0.2.1
+version: 0.2.2
 required_open_webui_version: 0.14.3
 description: Emit-only checkpoint action. Appends a delimited, evidence-checked context checkpoint (delta + continuation instructions) to the clicked assistant message. The companion Filter then dumps older history from the LLM context on the next turn. Never writes files, never edits chats, never runs JS.
 """

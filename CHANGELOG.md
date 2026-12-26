@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 - 2026
+
+- Filter status wording: the first turn after a checkpoint still reports `Context dumped: A->B msgs (~X->Y chars)`. Later turns that reuse the same checkpoint now report `✓ Saved N msgs (~Nk chars skipped)` (chars formatted as `k` / `M`), so a reused checkpoint no longer reads like a fresh dump every turn.
+
 ## 0.2.1 - 2026
 
 - Partial validation recovery: after the repair retry, drop only the individual items that fail quote/source_id validation (and clear an invalid `next_queue_item`) instead of aborting the whole summary. A `Dropped N unverified item(s) after quote validation.` warning is rendered in the checkpoint. Abort only on unparseable JSON or zero surviving items.

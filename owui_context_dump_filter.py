@@ -1,7 +1,7 @@
 """
 title: OWUI Context Dump (Filter)
 author: fshnc
-version: 0.2.1
+version: 0.2.2
 required_open_webui_version: 0.14.3
 description: Companion inlet filter. When the newest message carries an OWUI context checkpoint, replaces older history in the LLM request with that checkpoint anchor. Pure non-destructive request transform: never touches stored chats, never drops system messages, no-op when no checkpoint exists.
 """
